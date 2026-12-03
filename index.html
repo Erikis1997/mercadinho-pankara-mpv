@@ -12,9 +12,9 @@
   <div id="login-box" class="fixed inset-0 bg-emerald-950/90 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
       <div class="text-center">
-        <span class="text-4xl">🛒</span>
+        <img src="logo-pankara.jpg" alt="Logo Mercadinho Pankará" class="w-28 h-28 object-contain mx-auto rounded-xl bg-white p-1" />
         <h1 class="text-xl font-bold mt-2">Mercadinho Pankará</h1>
-        <p class="text-xs text-gray-500">Estoque e Pedidos </p>
+        <p class="text-xs text-gray-500">Estoque e Pedidos</p>
       </div>
       <select id="role" class="w-full border rounded-lg p-2.5 text-sm">
         <option value="admin">Administrador — Seu Antônio</option>
@@ -27,8 +27,11 @@
 
   <!-- TOPO E MENU -->
   <header class="bg-emerald-700 text-white shadow sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-      <h1 class="font-bold text-lg">🛒 Mercadinho Pankará</h1>
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex justify-between items-center">
+      <div class="flex items-center gap-2.5">
+        <img src="logo-pankara.jpg" alt="Logo Mercadinho Pankará" class="w-10 h-10 object-contain bg-white rounded-lg p-0.5" />
+        <h1 class="font-bold text-lg">Mercadinho Pankará</h1>
+      </div>
       <div class="flex items-center gap-2 text-xs">
         <span id="badge-role" class="bg-emerald-800 px-2.5 py-1 rounded-full">Admin</span>
         <button onclick="location.reload()" class="bg-white/20 px-2.5 py-1 rounded">Sair</button>
