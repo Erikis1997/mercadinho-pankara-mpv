@@ -3,2052 +3,364 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mercadinho Pankará — Estoque e Pedidos (MVP)</title>
-  <!-- Tailwind CSS via CDN -->
+  <title>Mercadinho Pankará — MVP</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Font Awesome para ícones claros e intuitivos -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    /* Ajustes finos de usabilidade e barras de rolagem suaves */
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.2s ease-out forwards;
-    }
-  </style>
 </head>
-<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+<body class="bg-gray-100 text-gray-800 min-h-screen flex flex-col font-sans">
 
-  <!-- ==================== NOTIFICAÇÃO TOAST (Substitui alert()) ==================== -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- ==================== MODAL GENÉRICO DE CONFIRMAÇÃO / RECIBO ==================== -->
-  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div id="custom-modal-content" class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in border border-slate-200">
-      <!-- Conteúdo dinâmico inserido via JS -->
+  <!-- LOGIN -->
+  <div id="login-box" class="fixed inset-0 bg-emerald-950/90 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+      <div class="text-center">
+        <span class="text-4xl">🛒</span>
+        <h1 class="text-xl font-bold mt-2">Mercadinho Pankará</h1>
+        <p class="text-xs text-gray-500">Estoque e Pedidos • Grupo 2</p>
+      </div>
+      <select id="role" class="w-full border rounded-lg p-2.5 text-sm">
+        <option value="admin">Administrador — Seu Antônio</option>
+        <option value="operador">Operador — Dona Maria (Caixa)</option>
+      </select>
+      <input id="pin" type="password" value="1234" placeholder="PIN (1234)" class="w-full border rounded-lg p-2.5 text-sm" />
+      <button onclick="login()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg">Entrar</button>
     </div>
   </div>
 
-  <!-- ==================== TELA DE LOGIN / CONTROLE DE ACESSO (RBAC) ==================== -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-emerald-100 animate-fade-in">
-      <!-- Cabeçalho da Tela de Login -->
-      <div class="bg-emerald-700 p-6 sm:p-8 text-white text-center relative">
-        <div class="w-16 h-16 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3 backdrop-blur-xs border border-white/25">
-          <i class="fa-solid fa-store text-3xl text-emerald-100"></i>
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Mercadinho Pankará</h1>
-        <p class="text-emerald-100 text-sm sm:text-base mt-1">Sistema de Estoque, Vendas e Pedidos</p>
-        <span class="inline-block mt-3 text-xs font-medium bg-emerald-950/50 text-emerald-200 px-3 py-1 rounded-full">
-          Grupo 2 • Engenharia e Qualidade de Software
-        </span>
-      </div>
-
-      <div class="p-6 sm:p-8 space-y-6">
-        <div>
-          <p class="text-sm font-semibold text-slate-600 uppercase tracking-wider mb-3 text-center">
-            Acesso Rápido para Demonstração (Perfis RBAC)
-          </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Perfil Administrador -->
-            <button type="button" onclick="quickLogin('admin')" class="flex flex-col items-start p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 hover:bg-emerald-100 transition text-left cursor-pointer group">
-              <div class="flex items-center justify-between w-full mb-1">
-                <span class="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-700 text-white">Administrador</span>
-                <i class="fa-solid fa-arrow-right text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
-              </div>
-              <span class="font-bold text-slate-900 text-base mt-1">Seu Antônio</span>
-              <span class="text-xs text-slate-600 mt-0.5">Acesso total: PDV, Estoque, Fornecedores, Relatórios e Backup</span>
-            </button>
-
-            <!-- Perfil Operador -->
-            <button type="button" onclick="quickLogin('operador')" class="flex flex-col items-start p-4 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:border-emerald-500 hover:bg-emerald-50/40 transition text-left cursor-pointer group">
-              <div class="flex items-center justify-between w-full mb-1">
-                <span class="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-700 text-white">Operador</span>
-                <i class="fa-solid fa-arrow-right text-slate-600 group-hover:translate-x-1 transition-transform"></i>
-              </div>
-              <span class="font-bold text-slate-900 text-base mt-1">Dona Maria</span>
-              <span class="text-xs text-slate-600 mt-0.5">Foco no Balcão: PDV / Vendas, Consulta de Produtos e Alertas</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="relative flex py-1 items-center">
-          <div class="flex-grow border-t border-slate-200"></div>
-          <span class="flex-shrink mx-3 text-xs text-slate-400 font-medium uppercase">ou entre com credenciais</span>
-          <div class="flex-grow border-t border-slate-200"></div>
-        </div>
-
-        <!-- Formulário Tradicional de Login -->
-        <form id="login-form" onsubmit="handleManualLogin(event)" class="space-y-4">
-          <div>
-            <label for="login-user" class="block text-sm font-semibold text-slate-700 mb-1">Usuário</label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                <i class="fa-solid fa-user"></i>
-              </span>
-              <input id="login-user" type="text" placeholder="Ex: antonio ou maria" required
-                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-base" />
-            </div>
-          </div>
-          <div>
-            <label for="login-pass" class="block text-sm font-semibold text-slate-700 mb-1">Senha</label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                <i class="fa-solid fa-lock"></i>
-              </span>
-              <input id="login-pass" type="password" placeholder="Senha padrão: 1234" required
-                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-base" />
-            </div>
-          </div>
-          <button type="submit" class="w-full py-3.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition cursor-pointer text-base">
-            <i class="fa-solid fa-right-to-bracket mr-2"></i> Entrar no Sistema
-          </button>
-        </form>
-
-        <p class="text-center text-xs text-slate-400">
-          Desenvolvido por Ailton, Renato, Erikis e Sonilton • MVP v1.0
-        </p>
+  <!-- TOPO E MENU -->
+  <header class="bg-emerald-700 text-white shadow sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+      <h1 class="font-bold text-lg">🛒 Mercadinho Pankará</h1>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="badge-role" class="bg-emerald-800 px-2.5 py-1 rounded-full">Admin</span>
+        <button onclick="location.reload()" class="bg-white/20 px-2.5 py-1 rounded">Sair</button>
       </div>
     </div>
-  </div>
-
-  <!-- ==================== APLICAÇÃO PRINCIPAL (APÓS LOGIN) ==================== -->
-  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
-
-    <!-- BARRA LATERAL DESKTOP (SIDEBAR) -->
-    <aside class="hidden lg:flex lg:flex-col lg:w-72 bg-slate-900 text-white shrink-0 justify-between">
-      <div>
-        <!-- Marca -->
-        <div class="p-6 border-b border-slate-800 flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0 shadow-inner">
-            <i class="fa-solid fa-store text-xl text-white"></i>
-          </div>
-          <div>
-            <h2 class="font-extrabold text-lg leading-tight">Mercadinho Pankará</h2>
-            <p class="text-xs text-emerald-400 font-medium">Gestão Simples e Segura</p>
-          </div>
-        </div>
-
-        <!-- Perfil Ativo -->
-        <div class="px-5 py-4 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-emerald-700 flex items-center justify-center font-bold text-sm">SA</div>
-            <div>
-              <p id="sidebar-username" class="text-sm font-bold text-white leading-tight">Seu Antônio</p>
-              <span id="sidebar-role-badge" class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Administrador</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Menu de Navegação Desktop -->
-        <nav id="desktop-nav" class="p-4 space-y-1.5">
-          <!-- Itens preenchidos via JS de acordo com RBAC -->
-        </nav>
+    <nav class="bg-white text-gray-700 border-b overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-2 py-1.5 flex gap-1 text-sm font-medium">
+        <button onclick="tab('painel')" class="tbtn px-3 py-1.5 rounded bg-emerald-600 text-white" data-t="painel">📊 Painel</button>
+        <button onclick="tab('pdv')" class="tbtn px-3 py-1.5 rounded hover:bg-gray-100" data-t="pdv">💰 Caixa (PDV)</button>
+        <button onclick="tab('produtos')" class="tbtn px-3 py-1.5 rounded hover:bg-gray-100" data-t="produtos">📦 Produtos</button>
+        <button onclick="tab('estoque')" class="tbtn adm px-3 py-1.5 rounded hover:bg-gray-100" data-t="estoque">🔄 Estoque</button>
+        <button onclick="tab('fornecedores')" class="tbtn adm px-3 py-1.5 rounded hover:bg-gray-100" data-t="fornecedores">🚚 Fornecedores</button>
+        <button onclick="tab('relatorios')" class="tbtn adm px-3 py-1.5 rounded hover:bg-gray-100" data-t="relatorios">📑 Relatórios</button>
       </div>
-
-      <!-- Rodapé da Sidebar -->
-      <div class="p-4 border-t border-slate-800 space-y-2">
-        <div class="bg-slate-800/80 rounded-xl p-3 text-xs text-slate-400">
-          <p class="font-semibold text-slate-300 mb-0.5"><i class="fa-solid fa-database text-emerald-400 mr-1"></i> Dados Salvos Localmente</p>
-          <p>Substitui o caderno manual com backup rápido.</p>
-        </div>
-        <button onclick="logout()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i> Trocar Usuário / Sair
-        </button>
-      </div>
-    </aside>
-
-    <!-- CABEÇALHO SUPERIOR MOBILE / TABLET -->
-    <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center">
-          <i class="fa-solid fa-store text-base"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-base leading-none">Mercadinho Pankará</h1>
-          <span id="mobile-user-label" class="text-xs text-emerald-400">Seu Antônio • Admin</span>
-        </div>
-      </div>
-      <button onclick="logout()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-right-from-bracket"></i> Sair
-      </button>
-    </header>
-
-    <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
-    <main class="flex-1 pb-24 lg:pb-10 overflow-x-hidden">
-      <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-
-        <!-- ==================== VIEW 1: DASHBOARD & ALERTAS ==================== -->
-        <section id="view-dashboard" class="space-y-6 animate-fade-in">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Painel do Mercadinho</h2>
-              <p class="text-slate-600 text-sm sm:text-base">Resumo de hoje (<span id="today-date-label"></span>) e avisos importantes do estoque.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="navigateTo('pdv')" class="px-5 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer text-sm sm:text-base">
-                <i class="fa-solid fa-cash-register"></i> Abrir Caixa / Nova Venda
-              </button>
-            </div>
-          </div>
-
-          <!-- Cards de KPIs -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-slate-500">Faturamento Hoje</span>
-                <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                  <i class="fa-solid fa-sack-dollar text-lg"></i>
-                </span>
-              </div>
-              <p id="kpi-faturamento" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">R$ 0,00</p>
-              <p class="text-xs text-emerald-700 font-medium mt-1"><i class="fa-solid fa-check-circle mr-1"></i>Registrado no sistema</p>
-            </div>
-
-            <div id="kpi-lucro-card" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-slate-500">Lucro Bruto Estimado</span>
-                <span class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
-                  <i class="fa-solid fa-chart-line text-lg"></i>
-                </span>
-              </div>
-              <p id="kpi-lucro" class="text-2xl sm:text-3xl font-extrabold text-teal-700 mt-2">R$ 0,00</p>
-              <p class="text-xs text-slate-500 mt-1">Venda menos custo dos itens</p>
-            </div>
-
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-slate-500">Vendas Realizadas Hoje</span>
-                <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
-                  <i class="fa-solid fa-receipt text-lg"></i>
-                </span>
-              </div>
-              <p id="kpi-qtd-vendas" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
-              <p class="text-xs text-slate-500 mt-1">Atendimentos concluídos</p>
-            </div>
-
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-slate-500">Alertas de Estoque</span>
-                <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                  <i class="fa-solid fa-triangle-exclamation text-lg"></i>
-                </span>
-              </div>
-              <p id="kpi-alertas" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-2">0</p>
-              <p class="text-xs text-slate-500 mt-1">Itens no mínimo ou vencendo</p>
-            </div>
-          </div>
-
-          <!-- Painéis de Alertas (Estoque Mínimo RF08 + Validade RF09) -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Alerta de Estoque Mínimo -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div class="p-5 border-b border-slate-100 bg-rose-50/70 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center">
-                    <i class="fa-solid fa-boxes-stacked"></i>
-                  </span>
-                  <div>
-                    <h3 class="font-bold text-slate-900 text-base sm:text-lg">Alerta de Estoque Mínimo (RF08)</h3>
-                    <p class="text-xs text-slate-600">Evita falta na prateleira (reposição leva ~3 dias)</p>
-                  </div>
-                </div>
-                <span id="badge-estoque-baixo" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white">0 itens</span>
-              </div>
-              <div id="dashboard-low-stock-list" class="p-4 divide-y divide-slate-100 max-h-80 overflow-y-auto">
-                <!-- Preenchido via JS -->
-              </div>
-            </div>
-
-            <!-- Alerta de Validade -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div class="p-5 border-b border-slate-100 bg-amber-50/70 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center">
-                    <i class="fa-solid fa-calendar-xmark"></i>
-                  </span>
-                  <div>
-                    <h3 class="font-bold text-slate-900 text-base sm:text-lg">Controle de Validade (RF09)</h3>
-                    <p class="text-xs text-slate-600">Produtos vencidos ou vencendo nos próximos 15 dias</p>
-                  </div>
-                </div>
-                <span id="badge-validade" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-600 text-white">0 itens</span>
-              </div>
-              <div id="dashboard-expiry-list" class="p-4 divide-y divide-slate-100 max-h-80 overflow-y-auto">
-                <!-- Preenchido via JS -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Últimas Vendas Realizadas -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="font-bold text-slate-900 text-lg">Últimas Vendas Registradas</h3>
-              <button onclick="navigateTo('pdv')" class="text-sm font-semibold text-emerald-700 hover:underline cursor-pointer">
-                + Nova Venda
-              </button>
-            </div>
-            <div id="dashboard-recent-sales" class="p-4">
-              <!-- Preenchido via JS -->
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== VIEW 2: PDV / REGISTRO DE VENDAS (RF05 & RF06) ==================== -->
-        <section id="view-pdv" class="hidden space-y-6 animate-fade-in">
-          <div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Caixa / Registro de Venda (PDV)</h2>
-            <p class="text-slate-600 text-sm sm:text-base">Selecione os produtos, informe o valor pago e o sistema calcula o troco e dá baixa no estoque automaticamente.</p>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Coluna Esquerda: Seleção de Produtos -->
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
-              <div class="flex flex-col sm:flex-row gap-3">
-                <div class="relative flex-1">
-                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                  </span>
-                  <input id="pdv-search" type="text" oninput="renderPdvProducts()" placeholder="Buscar produto por nome..."
-                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-base" />
-                </div>
-                <select id="pdv-category-filter" onchange="renderPdvProducts()"
-                  class="px-4 py-3 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none text-base font-medium">
-                  <option value="">Todas Categorias</option>
-                  <option value="Cesta Básica">Cesta Básica</option>
-                  <option value="Café da Manhã">Café da Manhã</option>
-                  <option value="Bebidas">Bebidas</option>
-                  <option value="Limpeza">Limpeza</option>
-                  <option value="Mercearia">Mercearia</option>
-                </select>
-              </div>
-
-              <!-- Grade de Produtos Disponíveis -->
-              <div id="pdv-products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pr-1">
-                <!-- Preenchido via JS -->
-              </div>
-            </div>
-
-            <!-- Coluna Direita: Carrinho, Troco e Finalização -->
-            <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-emerald-600/30 shadow-md p-5 space-y-5 sticky top-20">
-              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
-                  <i class="fa-solid fa-cart-shopping text-emerald-700"></i> Carrinho da Venda
-                </h3>
-                <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
-                  Limpar Carrinho
-                </button>
-              </div>
-
-              <!-- Itens no Carrinho -->
-              <div id="pdv-cart-items" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                <!-- Preenchido via JS -->
-              </div>
-
-              <!-- Totais e Calculadora de Troco (RF06) -->
-              <div class="bg-slate-50 rounded-2xl p-4 space-y-3 border border-slate-200">
-                <div class="flex items-center justify-between">
-                  <span class="text-base font-semibold text-slate-600">Total da Compra:</span>
-                  <span id="pdv-total-display" class="text-2xl sm:text-3xl font-extrabold text-slate-900">R$ 0,00</span>
-                </div>
-
-                <div>
-                  <label for="pdv-payment-method" class="block text-xs font-bold uppercase text-slate-500 mb-1">Forma de Pagamento</label>
-                  <select id="pdv-payment-method" onchange="toggleCashInput()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 outline-none">
-                    <option value="Dinheiro">💵 Dinheiro</option>
-                    <option value="PIX">📱 PIX</option>
-                    <option value="Cartão Débito/Crédito">💳 Cartão Débito / Crédito</option>
-                  </select>
-                </div>
-
-                <div id="pdv-cash-box" class="space-y-3 pt-1">
-                  <div>
-                    <label for="pdv-amount-paid" class="block text-sm font-bold text-slate-700 mb-1">
-                      Valor Recebido em Dinheiro (R$)
-                    </label>
-                    <input id="pdv-amount-paid" type="number" step="0.01" min="0" oninput="calculateChange()" placeholder="Ex: 50.00"
-                      class="w-full px-4 py-3 rounded-xl border-2 border-emerald-400 focus:ring-2 focus:ring-emerald-600 outline-none text-lg font-bold text-slate-900 bg-white" />
-                    <!-- Atalhos rápidos de cédulas -->
-                    <div class="flex flex-wrap gap-1.5 mt-2">
-                      <button type="button" onclick="setQuickCash(5)" class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg hover:bg-emerald-200 cursor-pointer">R$ 5</button>
-                      <button type="button" onclick="setQuickCash(10)" class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg hover:bg-emerald-200 cursor-pointer">R$ 10</button>
-                      <button type="button" onclick="setQuickCash(20)" class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg hover:bg-emerald-200 cursor-pointer">R$ 20</button>
-                      <button type="button" onclick="setQuickCash(50)" class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg hover:bg-emerald-200 cursor-pointer">R$ 50</button>
-                      <button type="button" onclick="setQuickCash(100)" class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg hover:bg-emerald-200 cursor-pointer">R$ 100</button>
-                    </div>
-                  </div>
-
-                  <div id="pdv-change-banner" class="p-3.5 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-between">
-                    <span class="font-bold text-emerald-900 text-sm sm:text-base">Troco a Devolver:</span>
-                    <span id="pdv-change-display" class="text-xl sm:text-2xl font-extrabold text-emerald-800">R$ 0,00</span>
-                  </div>
-                </div>
-              </div>
-
-              <button type="button" onclick="finalizeSale()"
-                class="w-full py-4 px-6 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold text-lg rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-circle-check text-xl"></i> Finalizar Venda e Baixar Estoque
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== VIEW 3: PRODUTOS (RF01) ==================== -->
-        <section id="view-produtos" class="hidden space-y-6 animate-fade-in">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Catálogo de Produtos (RF01)</h2>
-              <p class="text-slate-600 text-sm sm:text-base">Cadastre mercadorias, defina preços de custo/venda, estoque mínimo e prazo de validade.</p>
-            </div>
-            <button id="btn-new-product" onclick="openProductForm()" class="px-5 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer self-start">
-              <i class="fa-solid fa-plus"></i> Novo Produto
-            </button>
-          </div>
-
-          <!-- Formulário Expansível de Produto -->
-          <div id="product-form-card" class="hidden bg-white rounded-2xl border-2 border-emerald-600/30 shadow-md p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h3 id="product-form-title" class="text-lg font-extrabold text-slate-900">Cadastrar Novo Produto</h3>
-              <button onclick="closeProductForm()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
-                <i class="fa-solid fa-xmark text-xl"></i>
-              </button>
-            </div>
-            <form id="product-form" onsubmit="saveProduct(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <input type="hidden" id="prod-id" />
-              <div class="sm:col-span-2">
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Nome do Produto *</label>
-                <input id="prod-name" type="text" required placeholder="Ex: Café Torrado e Moído 250g"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Categoria *</label>
-                <select id="prod-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                  <option value="Cesta Básica">Cesta Básica</option>
-                  <option value="Café da Manhã">Café da Manhã</option>
-                  <option value="Bebidas">Bebidas</option>
-                  <option value="Limpeza">Limpeza</option>
-                  <option value="Mercearia">Mercearia</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Fornecedor Principal</label>
-                <select id="prod-supplier" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                  <!-- Preenchido via JS -->
-                </select>
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Preço de Custo (R$) *</label>
-                <input id="prod-cost" type="number" step="0.01" min="0.01" required placeholder="0.00"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Preço de Venda (R$) *</label>
-                <input id="prod-price" type="number" step="0.01" min="0.01" required placeholder="0.00"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Qtd. Atual em Estoque *</label>
-                <input id="prod-stock" type="number" min="0" required placeholder="0"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Estoque Mínimo (Alerta) *</label>
-                <input id="prod-min-stock" type="number" min="1" required placeholder="5"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Data de Validade (Opcional)</label>
-                <input id="prod-expiry" type="date"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="sm:col-span-2 flex items-end justify-end gap-3">
-                <button type="button" onclick="closeProductForm()" class="px-5 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                  Cancelar
-                </button>
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm cursor-pointer">
-                  <i class="fa-solid fa-floppy-disk mr-1.5"></i> Salvar Produto
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Filtros e Lista de Produtos -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row gap-3">
-              <div class="relative flex-1">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                  <i class="fa-solid fa-magnifying-glass"></i>
-                </span>
-                <input id="prod-search" type="text" oninput="renderProductsTable()" placeholder="Filtrar produtos por nome..."
-                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <select id="prod-status-filter" onchange="renderProductsTable()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white outline-none font-medium">
-                <option value="all">Todos os Status</option>
-                <option value="low">⚠️ Apenas Estoque Baixo</option>
-                <option value="expiring">📅 Próximos do Vencimento</option>
-              </select>
-            </div>
-
-            <!-- Tabela Responsiva -->
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-200 text-xs font-bold uppercase text-slate-500 bg-slate-50">
-                    <th class="py-3.5 px-4 rounded-tl-xl">Produto</th>
-                    <th class="py-3.5 px-4">Categoria</th>
-                    <th class="py-3.5 px-4">Custo / Venda</th>
-                    <th class="py-3.5 px-4">Estoque / Mín.</th>
-                    <th class="py-3.5 px-4">Validade</th>
-                    <th class="py-3.5 px-4 text-right rounded-tr-xl">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="products-table-body" class="divide-y divide-slate-100 text-sm">
-                  <!-- Preenchido via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== VIEW 4: MOVIMENTAÇÃO DE ESTOQUE (RF03 & RF04) ==================== -->
-        <section id="view-estoque" class="hidden space-y-6 animate-fade-in">
-          <div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Entradas e Saídas de Estoque (RF03 / RF04)</h2>
-            <p class="text-slate-600 text-sm sm:text-base">Registre compras que chegaram do depósito/fornecedor ou baixas por avaria e vencimento.</p>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Formulário de Movimentação Manual -->
-            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4 h-fit">
-              <h3 class="text-lg font-extrabold text-slate-900">Registrar Movimentação</h3>
-              <form id="stock-move-form" onsubmit="registerStockMovement(event)" class="space-y-4">
-                <div>
-                  <label class="block text-sm font-semibold text-slate-700 mb-1">Tipo de Movimentação *</label>
-                  <div class="grid grid-cols-2 gap-2">
-                    <label class="cursor-pointer">
-                      <input type="radio" name="move-type" value="ENTRADA" checked onchange="toggleMoveReason()" class="peer sr-only" />
-                      <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center font-bold text-sm text-slate-700 peer-checked:text-emerald-800 transition">
-                        <i class="fa-solid fa-arrow-down text-emerald-600 mr-1"></i> Entrada (Compra)
-                      </div>
-                    </label>
-                    <label class="cursor-pointer">
-                      <input type="radio" name="move-type" value="SAIDA_MANUAL" onchange="toggleMoveReason()" class="peer sr-only" />
-                      <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-rose-600 peer-checked:bg-rose-50 text-center font-bold text-sm text-slate-700 peer-checked:text-rose-800 transition">
-                        <i class="fa-solid fa-arrow-up text-rose-600 mr-1"></i> Saída (Perda/Avaria)
-                      </div>
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <label for="move-product" class="block text-sm font-semibold text-slate-700 mb-1">Produto *</label>
-                  <select id="move-product" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                    <!-- Preenchido via JS -->
-                  </select>
-                </div>
-
-                <div>
-                  <label for="move-qty" class="block text-sm font-semibold text-slate-700 mb-1">Quantidade *</label>
-                  <input id="move-qty" type="number" min="1" required placeholder="Ex: 20"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none font-bold" />
-                </div>
-
-                <div id="move-supplier-wrapper">
-                  <label for="move-supplier" class="block text-sm font-semibold text-slate-700 mb-1">Fornecedor da Compra</label>
-                  <select id="move-supplier" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                    <!-- Preenchido via JS -->
-                  </select>
-                </div>
-
-                <div>
-                  <label for="move-reason" class="block text-sm font-semibold text-slate-700 mb-1">Observação / Justificativa *</label>
-                  <input id="move-reason" type="text" required placeholder="Ex: Reposição semanal de fardos"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-                </div>
-
-                <button type="submit" class="w-full py-3.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
-                  <i class="fa-solid fa-check mr-1.5"></i> Confirmar Movimentação
-                </button>
-              </form>
-            </div>
-
-            <!-- Histórico de Movimentações -->
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h3 class="text-lg font-extrabold text-slate-900">Histórico de Movimentações</h3>
-                <select id="move-history-filter" onchange="renderMovementsHistory()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
-                  <option value="ALL">Todas Movimentações</option>
-                  <option value="ENTRADA">Entradas</option>
-                  <option value="VENDA">Saídas por Venda</option>
-                  <option value="SAIDA_MANUAL">Perdas / Ajustes</option>
-                </select>
-              </div>
-              <div id="movements-history-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
-                <!-- Preenchido via JS -->
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== VIEW 5: FORNECEDORES & PEDIDOS (RF02 & RF07) ==================== -->
-        <section id="view-fornecedores" class="hidden space-y-6 animate-fade-in">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Fornecedores e Pedidos de Reposição (RF02 / RF07)</h2>
-              <p class="text-slate-600 text-sm sm:text-base">Gerencie contatos de fornecedores e acompanhe pedidos até a entrada no estoque.</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Cadastro e Lista de Fornecedores -->
-            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-              <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <i class="fa-solid fa-truck-field text-emerald-700"></i> Fornecedores Cadastrados
-              </h3>
-
-              <form id="supplier-form" onsubmit="saveSupplier(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                <p class="text-xs font-bold uppercase text-slate-500">Adicionar Novo Fornecedor</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input id="sup-name" type="text" required placeholder="Nome / Empresa *" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none" />
-                  <input id="sup-phone" type="text" required placeholder="Telefone / WhatsApp *" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none" />
-                  <input id="sup-doc" type="text" placeholder="CNPJ ou CPF" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none" />
-                  <input id="sup-lead" type="number" min="1" value="3" required placeholder="Prazo entrega (dias)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none" />
-                </div>
-                <input id="sup-items" type="text" required placeholder="Principais produtos (Ex: Arroz, Feijão, Açúcar)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none" />
-                <button type="submit" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-sm transition cursor-pointer">
-                  + Cadastrar Fornecedor
-                </button>
-              </form>
-
-              <div id="suppliers-list" class="space-y-3 max-h-96 overflow-y-auto">
-                <!-- Preenchido via JS -->
-              </div>
-            </div>
-
-            <!-- Pedidos de Reposição -->
-            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-              <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <i class="fa-solid fa-clipboard-list text-emerald-700"></i> Pedidos de Reposição ao Fornecedor
-              </h3>
-
-              <form id="purchase-order-form" onsubmit="createPurchaseOrder(event)" class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 space-y-3">
-                <p class="text-xs font-bold uppercase text-emerald-800">Novo Pedido de Compra / Reposição</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Produto para Repor *</label>
-                    <select id="po-product" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none">
-                      <!-- Preenchido via JS -->
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Fornecedor *</label>
-                    <select id="po-supplier" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none">
-                      <!-- Preenchido via JS -->
-                    </select>
-                  </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3 items-end">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Quantidade Pedida *</label>
-                    <input id="po-qty" type="number" min="1" value="10" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold outline-none" />
-                  </div>
-                  <button type="submit" class="py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-sm transition cursor-pointer">
-                    <i class="fa-solid fa-paper-plane mr-1"></i> Registrar Pedido
-                  </button>
-                </div>
-              </form>
-
-              <div id="purchase-orders-list" class="space-y-3 max-h-96 overflow-y-auto">
-                <!-- Preenchido via JS -->
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== VIEW 6: RELATÓRIOS E BACKUP (RF10, RF11 & RNF03) ==================== -->
-        <section id="view-relatorios" class="hidden space-y-6 animate-fade-in">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Relatórios e Segurança de Dados (RF10 / RNF03)</h2>
-              <p class="text-slate-600 text-sm sm:text-base">Acompanhe o desempenho financeiro, produtos mais vendidos e faça backup seguro.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="exportSalesCSV()" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-file-csv"></i> Exportar Vendas (CSV)
-              </button>
-              <button onclick="exportBackupJSON()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-download"></i> Backup Completo (JSON)
-              </button>
-            </div>
-          </div>
-
-          <!-- Resumo Consolidado -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200">
-              <span class="text-xs font-bold uppercase text-slate-400">Faturamento Total Acumulado</span>
-              <p id="rep-total-revenue" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200">
-              <span class="text-xs font-bold uppercase text-slate-400">Lucro Bruto Acumulado</span>
-              <p id="rep-total-profit" class="text-2xl font-extrabold text-emerald-700 mt-1">R$ 0,00</p>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200">
-              <span class="text-xs font-bold uppercase text-slate-400">Valor Imobilizado em Estoque (Custo)</span>
-              <p id="rep-stock-valuation" class="text-2xl font-extrabold text-blue-700 mt-1">R$ 0,00</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Ranking de Produtos Mais Vendidos -->
-            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-              <h3 class="text-lg font-extrabold text-slate-900">Ranking: Produtos Mais Vendidos (RF11)</h3>
-              <div id="top-products-chart" class="space-y-4">
-                <!-- Barras visuais preenchidas via JS -->
-              </div>
-            </div>
-
-            <!-- Gestão de Backup e Restauração (Plano B contra perda de caderno) -->
-            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-              <div>
-                <h3 class="text-lg font-extrabold text-slate-900">Cópia de Segurança e Restauração (Plano B)</h3>
-                <p class="text-sm text-slate-600 mt-1">
-                  Diferente do caderno de papel, aqui você pode salvar uma cópia de segurança no celular ou computador e restaurar a qualquer momento.
-                </p>
-              </div>
-
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <p class="text-sm font-bold text-slate-800">Restaurar Backup Anterior (.json)</p>
-                <input type="file" id="import-json-file" accept=".json" onchange="importBackupJSON(event)"
-                  class="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer" />
-              </div>
-
-              <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <div>
-                  <p class="text-sm font-bold text-slate-800">Reiniciar Dados de Demonstração</p>
-                  <p class="text-xs text-slate-500">Restaura os produtos e vendas padrão do Mercadinho Pankará.</p>
-                </div>
-                <button onclick="confirmResetDemoData()" class="px-4 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs transition cursor-pointer">
-                  <i class="fa-solid fa-rotate-left mr-1"></i> Resetar MVP
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-      </div>
-    </main>
-
-    <!-- BARRA DE NAVEGAÇÃO INFERIOR MOBILE (BOTTOM NAV) -->
-    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around py-1.5 px-1 shadow-lg">
-      <!-- Itens preenchidos via JS de acordo com RBAC -->
     </nav>
-  </div>
+  </header>
 
-  <!-- ==================== LÓGICA DO SISTEMA (JAVASCRIPT) ==================== -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-gray-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg hidden z-50"></div>
+
+  <main class="max-w-6xl mx-auto w-full p-4 flex-1 space-y-6">
+
+    <!-- 1. PAINEL E ALERTAS -->
+    <section id="sec-painel" class="sec space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm">
+          <p class="text-xs text-gray-500 uppercase">Faturamento Total</p>
+          <p id="kpi-fat" class="text-2xl font-bold text-emerald-600 mt-1">R$ 0,00</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm">
+          <p class="text-xs text-gray-500 uppercase">Vendas Realizadas</p>
+          <p id="kpi-qtd" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm">
+          <p class="text-xs text-gray-500 uppercase">Alertas de Reposição</p>
+          <p id="kpi-alerta" class="text-2xl font-bold text-red-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm">
+        <h2 class="font-bold text-gray-800 mb-3">⚠️ Alerta de Estoque Mínimo</h2>
+        <div id="box-alertas" class="space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 2. CAIXA / PDV -->
+    <section id="sec-pdv" class="sec hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-white p-4 rounded-xl shadow-sm space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="font-bold">Produtos Disponíveis</h2>
+          <input id="busca-pdv" oninput="render()" placeholder="Buscar produto..." class="border rounded-lg px-3 py-1.5 text-sm w-full sm:w-56" />
+        </div>
+        <div id="grid-pdv" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex justify-between items-center border-b pb-2 mb-2">
+            <h2 class="font-bold">🧾 Pedido Atual</h2>
+            <button onclick="cart=[];render()" class="text-xs text-red-600">Limpar</button>
+          </div>
+          <div id="lista-cart" class="space-y-2 max-h-60 overflow-y-auto text-sm"></div>
+        </div>
+        <div class="border-t pt-3 space-y-2.5">
+          <div class="flex justify-between font-bold text-lg">
+            <span>Total:</span>
+            <span id="total-cart" class="text-emerald-600">R$ 0,00</span>
+          </div>
+          <select id="pgto-pdv" class="w-full border rounded-lg p-2 text-sm">
+            <option>Dinheiro</option>
+            <option>PIX</option>
+            <option>Cartão</option>
+          </select>
+          <div class="flex gap-2 items-center text-sm">
+            <input id="recebido-pdv" oninput="calcTroco()" type="number" step="0.01" placeholder="Recebido (R$)" class="border rounded-lg p-2 w-1/2" />
+            <span class="w-1/2 text-right font-semibold text-blue-600">Troco: <b id="troco-pdv">R$ 0,00</b></span>
+          </div>
+          <button onclick="fecharVenda()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg">
+            ✅ Finalizar Venda
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PRODUTOS -->
+    <section id="sec-produtos" class="sec hidden space-y-5">
+      <form onsubmit="addProduto(event)" class="adm bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-3">
+        <input id="p-nome" required placeholder="Nome do produto" class="border rounded-lg p-2 text-sm sm:col-span-2" />
+        <input id="p-preco" required type="number" step="0.01" placeholder="Preço Venda (R$)" class="border rounded-lg p-2 text-sm" />
+        <input id="p-qtd" required type="number" placeholder="Qtd Inicial" class="border rounded-lg p-2 text-sm" />
+        <input id="p-min" required type="number" value="5" placeholder="Estoque Mín." class="border rounded-lg p-2 text-sm" />
+        <button class="sm:col-span-5 bg-emerald-600 text-white font-semibold py-2 rounded-lg text-sm">+ Cadastrar Produto</button>
+      </form>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead><tr class="border-b bg-gray-50"><th class="p-2">Produto</th><th class="p-2">Preço</th><th class="p-2">Estoque</th><th class="p-2">Mínimo</th><th class="p-2 adm">Ação</th></tr></thead>
+          <tbody id="tb-produtos" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. MOVIMENTAÇÃO DE ESTOQUE -->
+    <section id="sec-estoque" class="sec hidden space-y-5">
+      <form onsubmit="movEstoque(event)" class="bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <select id="m-prod" class="border rounded-lg p-2 text-sm"></select>
+        <select id="m-tipo" class="border rounded-lg p-2 text-sm">
+          <option value="ENTRADA">Entrada (Compra)</option>
+          <option value="SAIDA">Saída (Perda/Avaria)</option>
+        </select>
+        <input id="m-qtd" required type="number" min="1" value="1" class="border rounded-lg p-2 text-sm" />
+        <input id="m-motivo" required placeholder="Motivo / Nota" class="border rounded-lg p-2 text-sm" />
+        <button class="sm:col-span-4 bg-emerald-600 text-white font-semibold py-2 rounded-lg text-sm">Registrar Movimentação</button>
+      </form>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead><tr class="border-b bg-gray-50"><th class="p-2">Data</th><th class="p-2">Tipo</th><th class="p-2">Produto</th><th class="p-2">Qtd</th><th class="p-2">Motivo</th></tr></thead>
+          <tbody id="tb-mov" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. FORNECEDORES -->
+    <section id="sec-fornecedores" class="sec hidden space-y-5">
+      <form onsubmit="addForn(event)" class="bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input id="f-nome" required placeholder="Nome do Fornecedor" class="border rounded-lg p-2 text-sm" />
+        <input id="f-tel" required placeholder="Telefone / WhatsApp" class="border rounded-lg p-2 text-sm" />
+        <input id="f-itens" required placeholder="Produtos fornecidos" class="border rounded-lg p-2 text-sm" />
+        <button class="sm:col-span-3 bg-emerald-600 text-white font-semibold py-2 rounded-lg text-sm">+ Salvar Fornecedor</button>
+      </form>
+      <div id="lista-forn" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
+    </section>
+
+    <!-- 6. RELATÓRIOS -->
+    <section id="sec-relatorios" class="sec hidden space-y-5">
+      <div class="bg-white p-4 rounded-xl shadow-sm flex flex-wrap gap-3 justify-between items-center">
+        <h2 class="font-bold">Exportar Dados e Backup</h2>
+        <div class="flex gap-2">
+          <button onclick="exportCSV()" class="bg-emerald-600 text-white text-sm px-4 py-2 rounded-lg">📥 Baixar CSV</button>
+          <button onclick="localStorage.removeItem(KEY);location.reload()" class="bg-gray-200 text-sm px-4 py-2 rounded-lg">🔄 Resetar Demo</button>
+        </div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm space-y-2 text-sm">
+        <h3 class="font-bold mb-2">Últimas Vendas</h3>
+        <div id="lista-vendas" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
   <script>
-    /**
-     * CHAVES DE PERSISTÊNCIA NO LOCALSTORAGE
-     */
-    const STORAGE_KEYS = {
-      STATE: 'mercadinho_pankara_mvp_v1',
-      SESSION: 'mercadinho_pankara_session_v1',
+    const KEY = 'pankara_mvp_compacto';
+    const seed = {
+      produtos: [
+        { id: 1, nome: 'Arroz Branco 5kg', preco: 27.90, estoque: 15, minimo: 5 },
+        { id: 2, nome: 'Feijão Carioca 1kg', preco: 8.50, estoque: 4, minimo: 8 },
+        { id: 3, nome: 'Café Torrado 250g', preco: 10.50, estoque: 12, minimo: 5 },
+        { id: 4, nome: 'Leite Integral 1L', preco: 5.50, estoque: 3, minimo: 10 },
+        { id: 5, nome: 'Pão Francês (Un)', preco: 0.80, estoque: 40, minimo: 15 },
+        { id: 6, nome: 'Açúcar Cristal 1kg', preco: 4.80, estoque: 18, minimo: 6 }
+      ],
+      fornecedores: [
+        { nome: 'Atacadão Sertão', tel: '(87) 99812-3456', itens: 'Arroz, Feijão, Açúcar' },
+        { nome: 'Padaria & Laticínios São José', tel: '(87) 99123-9876', itens: 'Pão, Leite, Queijo' }
+      ],
+      mov: [{ data: new Date().toLocaleString('pt-BR'), tipo: 'ENTRADA', prod: 'Estoque Inicial', qtd: 92, motivo: 'Carga inicial' }],
+      vendas: []
     };
 
-    /**
-     * UTILITÁRIO DE DATAS RELATIVAS (Para demonstração sempre atualizada)
-     */
-    function getRelativeDateISO(daysOffset = 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + daysOffset);
-      return d.toISOString().split('T')[0];
+    let db = JSON.parse(localStorage.getItem(KEY)) || seed;
+    let cart = [], role = 'admin';
+    const BRL = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+    function msg(txt) {
+      const t = document.getElementById('toast');
+      t.textContent = txt; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2500);
     }
 
-    function getTodayISO() {
-      return getRelativeDateISO(0);
+    function login() {
+      if (document.getElementById('pin').value !== '1234') return alert('Use o PIN 1234');
+      role = document.getElementById('role').value;
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('badge-role').textContent = role === 'admin' ? 'Admin' : 'Operador';
+      document.querySelectorAll('.adm').forEach(e => e.style.display = role === 'admin' ? '' : 'none');
+      tab(role === 'admin' ? 'painel' : 'pdv');
     }
 
-    function formatCurrency(val) {
-      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    function tab(id) {
+      document.querySelectorAll('.sec').forEach(s => s.classList.add('hidden'));
+      document.getElementById('sec-' + id).classList.remove('hidden');
+      document.querySelectorAll('.tbtn').forEach(b => {
+        b.className = b.dataset.t === id
+          ? 'tbtn px-3 py-1.5 rounded bg-emerald-600 text-white'
+          : 'tbtn px-3 py-1.5 rounded hover:bg-gray-100';
+      });
+      render();
     }
 
-    function formatDateBR(isoDate) {
-      if (!isoDate) return 'Sem validade';
-      const [y, m, d] = isoDate.split('-');
-      return `d/{m}/${y}`;
+    // CAIXA / PDV
+    function addCart(id) {
+      const p = db.produtos.find(x => x.id === id);
+      if (!p || p.estoque <= 0) return msg('Sem estoque!');
+      const item = cart.find(x => x.id === id);
+      if (item && item.qtd >= p.estoque) return msg('Limite do estoque atingido!');
+      item ? item.qtd++ : cart.push({ id: p.id, nome: p.nome, preco: p.preco, qtd: 1 });
+      render();
     }
 
-    /**
-     * DADOS INICIAIS DE DEMONSTRAÇÃO (Baseados na entrevista no Mercadinho Pankará)
-     */
-    function getInitialSeedData() {
-      const today = getTodayISO();
-      return {
-        suppliers: [
-          { id: 'sup-1', name: 'Atacadão Sertão Distribuidora', doc: '12.345.678/0001-90', phone: '(87) 99912-3456', leadDays: 3, items: 'Arroz, Feijão, Açúcar, Óleo' },
-          { id: 'sup-2', name: 'Panificadora & Laticínios Vale', doc: '23.456.789/0001-11', phone: '(87) 98845-1122', leadDays: 1, items: 'Pão Francês, Leite, Queijo Coalho' },
-          { id: 'sup-3', name: 'Torrefação Café Nordestino', doc: '34.567.890/0001-22', phone: '(87) 99100-7788', leadDays: 3, items: 'Café Torrado e Moído' },
-        ],
-        products: [
-          { id: 'prod-1', name: 'Arroz Branco Tipo 1 (5kg)', category: 'Cesta Básica', cost: 19.50, price: 25.90, stock: 18, minStock: 8, expiry: getRelativeDateISO(180), supplierId: 'sup-1' },
-          { id: 'prod-2', name: 'Feijão Carioca (1kg)', category: 'Cesta Básica', cost: 5.80, price: 8.50, stock: 4, minStock: 10, expiry: getRelativeDateISO(120), supplierId: 'sup-1' }, // ALERTA ESTOQUE MÍNIMO
-          { id: 'prod-3', name: 'Café Torrado e Moído (250g)', category: 'Café da Manhã', cost: 6.20, price: 9.50, stock: 3, minStock: 12, expiry: getRelativeDateISO(90), supplierId: 'sup-3' }, // ALERTA ESTOQUE MÍNIMO
-          { id: 'prod-4', name: 'Leite Integral UHT (1L)', category: 'Café da Manhã', cost: 4.10, price: 5.75, stock: 24, minStock: 12, expiry: getRelativeDateISO(6), supplierId: 'sup-2' }, // ALERTA VALIDADE PRÓXIMA
-          { id: 'prod-5', name: 'Pão Francês (Unidade)', category: 'Café da Manhã', cost: 0.45, price: 0.80, stock: 60, minStock: 20, expiry: getRelativeDateISO(1), supplierId: 'sup-2' },
-          { id: 'prod-6', name: 'Queijo Coalho Artesanal (500g)', category: 'Café da Manhã', cost: 14.00, price: 19.90, stock: 5, minStock: 6, expiry: getRelativeDateISO(10), supplierId: 'sup-2' }, // ALERTA ESTOQUE E VALIDADE
-          { id: 'prod-7', name: 'Açúcar Cristal (1kg)', category: 'Cesta Básica', cost: 3.40, price: 4.90, stock: 22, minStock: 10, expiry: getRelativeDateISO(240), supplierId: 'sup-1' },
-          { id: 'prod-8', name: 'Óleo de Soja (900ml)', category: 'Cesta Básica', cost: 5.50, price: 7.50, stock: 15, minStock: 8, expiry: getRelativeDateISO(150), supplierId: 'sup-1' },
-          { id: 'prod-9', name: 'Sabão em Pó (800g)', category: 'Limpeza', cost: 6.90, price: 10.50, stock: 11, minStock: 5, expiry: getRelativeDateISO(365), supplierId: 'sup-1' },
-          { id: 'prod-10', name: 'Refrigerante Guaraná (2L)', category: 'Bebidas', cost: 5.90, price: 8.50, stock: 14, minStock: 6, expiry: getRelativeDateISO(60), supplierId: 'sup-1' },
-        ],
-        sales: [
-          {
-            id: 'VND-1001',
-            date: today,
-            time: '08:15',
-            operator: 'Dona Maria',
-            paymentMethod: 'Dinheiro',
-            total: 24.45,
-            costTotal: 16.50,
-            amountPaid: 30.00,
-            change: 5.55,
-            items: [
-              { productId: 'prod-3', name: 'Café Torrado e Moído (250g)', qty: 1, price: 9.50, cost: 6.20 },
-              { productId: 'prod-4', name: 'Leite Integral UHT (1L)', qty: 2, price: 5.75, cost: 4.10 },
-              { productId: 'prod-5', name: 'Pão Francês (Unidade)', qty: 4, price: 0.80, cost: 0.45 },
-            ],
-          },
-          {
-            id: 'VND-1002',
-            date: today,
-            time: '09:40',
-            operator: 'Seu Antônio',
-            paymentMethod: 'PIX',
-            total: 42.90,
-            costTotal: 31.10,
-            amountPaid: 42.90,
-            change: 0,
-            items: [
-              { productId: 'prod-1', name: 'Arroz Branco Tipo 1 (5kg)', qty: 1, price: 25.90, cost: 19.50 },
-              { productId: 'prod-2', name: 'Feijão Carioca (1kg)', qty: 2, price: 8.50, cost: 5.80 },
-            ],
-          },
-        ],
-        movements: [
-          { id: 'MOV-1', timestamp: `${formatDateBR(today)} 07:00`, type: 'ENTRADA', productId: 'prod-5', productName: 'Pão Francês (Unidade)', qty: 80, reason: 'Entrega matinal padaria', user: 'Seu Antônio' },
-          { id: 'MOV-2', timestamp: `${formatDateBR(today)} 08:15`, type: 'VENDA', productId: 'prod-3', productName: 'Café Torrado e Moído (250g)', qty: 1, reason: 'Venda #VND-1001', user: 'Dona Maria' },
-          { id: 'MOV-3', timestamp: `${formatDateBR(today)} 09:40`, type: 'VENDA', productId: 'prod-1', productName: 'Arroz Branco Tipo 1 (5kg)', qty: 1, reason: 'Venda #VND-1002', user: 'Seu Antônio' },
-        ],
-        purchaseOrders: [
-          { id: 'PED-01', date: today, productId: 'prod-3', productName: 'Café Torrado e Moído (250g)', supplierId: 'sup-3', supplierName: 'Torrefação Café Nordestino', qty: 20, status: 'PENDENTE' },
-        ],
-      };
+    function calcTroco() {
+      const tot = cart.reduce((s, i) => s + i.preco * i.qtd, 0);
+      const rec = parseFloat(document.getElementById('recebido-pdv').value) || 0;
+      document.getElementById('troco-pdv').textContent = BRL(Math.max(0, rec - tot));
     }
 
-    /**
-     * ESTADO GLOBAL DA APLICAÇÃO
-     */
-    let appState = loadState();
-    let currentUser = loadSession();
-    let cart = [];
-    let currentView = 'dashboard';
+    function fecharVenda() {
+      if (!cart.length) return msg('Adicione produtos ao pedido!');
+      const total = cart.reduce((s, i) => s + i.preco * i.qtd, 0);
+      const pgto = document.getElementById('pgto-pdv').value;
+      const data = new Date().toLocaleString('pt-BR');
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.STATE);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {
-        console.error('Erro ao ler localStorage:', e);
-      }
-      const seed = getInitialSeedData();
-      saveState(seed);
-      return seed;
+      cart.forEach(i => {
+        const p = db.produtos.find(x => x.id === i.id);
+        if (p) p.estoque -= i.qtd;
+        db.mov.unshift({ data, tipo: 'SAIDA', prod: i.nome, qtd: i.qtd, motivo: `Venda (${pgto})` });
+      });
+
+      db.vendas.unshift({ id: Date.now().toString().slice(-4), data, total, pgto, resumo: cart.map(i => `${i.qtd}x ${i.nome}`).join(', ') });
+      cart = []; document.getElementById('recebido-pdv').value = '';
+      save(); render(); msg(`✅ Venda de ${BRL(total)} concluída!`);
     }
 
-    function saveState(stateToSave = appState) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(stateToSave));
-      } catch (e) {
-        showToast('Erro ao salvar dados localmente.', 'error');
-      }
-    }
-
-    function loadSession() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function saveSession(user) {
-      currentUser = user;
-      if (user) {
-        localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.SESSION);
-      }
-    }
-
-    /**
-     * SISTEMA DE NOTIFICAÇÕES (TOAST) E MODAL (Sem uso de alert/confirm)
-     */
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-800 text-white border-emerald-600',
-        error: 'bg-rose-700 text-white border-rose-500',
-        warning: 'bg-amber-600 text-white border-amber-400',
-      };
-      const icons = {
-        success: 'fa-circle-check',
-        error: 'fa-circle-exclamation',
-        warning: 'fa-triangle-exclamation',
-      };
-      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border ${colors[type] || colors.success} animate-fade-in text-sm font-semibold`;
-      toast.innerHTML = `<i class="fa-solid icons[type]||icons.successtext-lg"></i><span>{message}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-      }, 3200);
-    }
-
-    function openModal(htmlContent) {
-      const modal = document.getElementById('custom-modal');
-      const content = document.getElementById('custom-modal-content');
-      content.innerHTML = htmlContent;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('custom-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    /**
-     * AUTENTICAÇÃO E RBAC
-     */
-    function quickLogin(role) {
-      if (role === 'admin') {
-        saveSession({ name: 'Seu Antônio', role: 'admin', initials: 'SA', roleLabel: 'Administrador' });
-      } else {
-        saveSession({ name: 'Dona Maria', role: 'operador', initials: 'DM', roleLabel: 'Operador' });
-      }
-      initApp();
-      showToast(`Bem-vindo(a), ${currentUser.name}!`);
-    }
-
-    function handleManualLogin(e) {
+    // PRODUTOS, ESTOQUE E FORNECEDORES
+    function addProduto(e) {
       e.preventDefault();
-      const userVal = document.getElementById('login-user').value.trim().toLowerCase();
-      const passVal = document.getElementById('login-pass').value.trim();
-
-      if (passVal !== '1234') {
-        showToast('Senha incorreta. Para teste utilize: 1234', 'error');
-        return;
-      }
-      if (userVal === 'antonio' || userVal === 'admin') {
-        quickLogin('admin');
-      } else if (userVal === 'maria' || userVal === 'operador') {
-        quickLogin('operador');
-      } else {
-        showToast('Usuário não encontrado. Use "antonio" ou "maria".', 'error');
-      }
+      const nome = document.getElementById('p-nome').value;
+      const preco = parseFloat(document.getElementById('p-preco').value);
+      const estoque = parseInt(document.getElementById('p-qtd').value);
+      const minimo = parseInt(document.getElementById('p-min').value);
+      db.produtos.push({ id: Date.now(), nome, preco, estoque, minimo });
+      db.mov.unshift({ data: new Date().toLocaleString('pt-BR'), tipo: 'ENTRADA', prod: nome, qtd: estoque, motivo: 'Cadastro inicial' });
+      e.target.reset(); save(); render(); msg('✅ Produto cadastrado!');
     }
 
-    function logout() {
-      saveSession(null);
-      cart = [];
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('hidden');
+    function delProduto(id) {
+      db.produtos = db.produtos.filter(p => p.id !== id);
+      save(); render();
     }
 
-    /**
-     * CONFIGURAÇÃO DE MENUS CONFORME PERFIL (RBAC)
-     */
-    function getNavItemsForRole(role) {
-      const allItems = [
-        { id: 'dashboard', label: 'Início / Alertas', shortLabel: 'Início', icon: 'fa-chart-pie', roles: ['admin', 'operador'] },
-        { id: 'pdv', label: 'Caixa / Vendas (PDV)', shortLabel: 'Caixa', icon: 'fa-cash-register', roles: ['admin', 'operador'] },
-        { id: 'produtos', label: 'Produtos', shortLabel: 'Produtos', icon: 'fa-box-open', roles: ['admin', 'operador'] },
-        { id: 'estoque', label: 'Entradas / Saídas', shortLabel: 'Estoque', icon: 'fa-dolly', roles: ['admin'] },
-        { id: 'fornecedores', label: 'Fornecedores / Pedidos', shortLabel: 'Pedidos', icon: 'fa-truck', roles: ['admin'] },
-        { id: 'relatorios', label: 'Relatórios / Backup', shortLabel: 'Relatórios', icon: 'fa-file-invoice-dollar', roles: ['admin'] },
-      ];
-      return allItems.filter(item => item.roles.includes(role));
-    }
-
-    function renderNavigation() {
-      const items = getNavItemsForRole(currentUser.role);
-      const desktopNav = document.getElementById('desktop-nav');
-      const mobileNav = document.getElementById('mobile-bottom-nav');
-
-      desktopNav.innerHTML = items.map(item => {
-        const active = currentView === item.id;
-        return `
-          <button onclick="navigateTo('${item.id}')"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition cursor-pointer ${
-              active
-                ? 'bg-emerald-600 text-white shadow-md'
-                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-            }">
-            <i class="fa-solid ${item.icon} w-5 text-center text-base"></i>
-            <span>${item.label}</span>
-          </button>
-        `;
-      }).join('');
-
-      mobileNav.innerHTML = items.map(item => {
-        const active = currentView === item.id;
-        return `
-          <button onclick="navigateTo('${item.id}')"
-            class="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-              active ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500 hover:text-slate-800'
-            }">
-            <i class="fa-solid ${item.icon} text-base mb-0.5"></i>
-            <span>${item.shortLabel}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function navigateTo(viewId) {
-      const allowed = getNavItemsForRole(currentUser.role).some(i => i.id === viewId);
-      if (!allowed) {
-        showToast('Acesso restrito ao perfil Administrador.', 'warning');
-        return;
-      }
-      currentView = viewId;
-      document.querySelectorAll('main section').forEach(sec => sec.classList.add('hidden'));
-      const target = document.getElementById(`view-${viewId}`);
-      if (target) target.classList.remove('hidden');
-
-      renderNavigation();
-      refreshAllViews();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    /**
-     * INICIALIZAÇÃO DA APLICAÇÃO
-     */
-    function initApp() {
-      if (!currentUser) {
-        document.getElementById('login-screen').classList.remove('hidden');
-        document.getElementById('app-shell').classList.add('hidden');
-        return;
-      }
-
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-
-      // Atualiza cabeçalhos do usuário
-      document.getElementById('sidebar-avatar').textContent = currentUser.initials;
-      document.getElementById('sidebar-username').textContent = currentUser.name;
-      document.getElementById('sidebar-role-badge').textContent = currentUser.roleLabel;
-      document.getElementById('mobile-user-label').textContent = `${currentUser.name} • ${currentUser.roleLabel}`;
-      document.getElementById('today-date-label').textContent = formatDateBR(getTodayISO());
-
-      // Ajustes RBAC visuais
-      const isAdmin = currentUser.role === 'admin';
-      document.getElementById('kpi-lucro-card').classList.toggle('hidden', !isAdmin);
-      document.getElementById('btn-new-product').classList.toggle('hidden', !isAdmin);
-
-      navigateTo('dashboard');
-    }
-
-    function refreshAllViews() {
-      renderDashboard();
-      renderPdvProducts();
-      renderCart();
-      renderProductsTable();
-      populateSelectOptions();
-      renderMovementsHistory();
-      renderSuppliersAndOrders();
-      renderReports();
-    }
-
-    /**
-     * ==================== LÓGICA DO DASHBOARD & ALERTAS ====================
-     */
-    function getExpiringProducts() {
-      const today = new Date(getTodayISO());
-      return appState.products.filter(p => {
-        if (!p.expiry) return false;
-        const exp = new Date(p.expiry);
-        const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
-        return diffDays <= 15;
-      }).map(p => {
-        const exp = new Date(p.expiry);
-        const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
-        return { ...p, diffDays };
-      });
-    }
-
-    function renderDashboard() {
-      const today = getTodayISO();
-      const todaySales = appState.sales.filter(s => s.date === today);
-      const faturamentoHoje = todaySales.reduce((acc, s) => acc + s.total, 0);
-      const lucroHoje = todaySales.reduce((acc, s) => acc + (s.total - (s.costTotal || 0)), 0);
-
-      const lowStockProducts = appState.products.filter(p => p.stock <= p.minStock);
-      const expiringProducts = getExpiringProducts();
-
-      document.getElementById('kpi-faturamento').textContent = formatCurrency(faturamentoHoje);
-      document.getElementById('kpi-lucro').textContent = formatCurrency(lucroHoje);
-      document.getElementById('kpi-qtd-vendas').textContent = todaySales.length;
-      document.getElementById('kpi-alertas').textContent = lowStockProducts.length + expiringProducts.length;
-
-      // Lista de Estoque Mínimo
-      document.getElementById('badge-estoque-baixo').textContent = `${lowStockProducts.length} ${lowStockProducts.length === 1 ? 'item' : 'itens'}`;
-      const lowStockEl = document.getElementById('dashboard-low-stock-list');
-      if (lowStockProducts.length === 0) {
-        lowStockEl.innerHTML = `<p class="text-sm text-slate-500 py-4 text-center"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Nenhum produto abaixo do estoque mínimo.</p>`;
-      } else {
-        lowStockEl.innerHTML = lowStockProducts.map(p => `
-          <div class="py-3 flex items-center justify-between gap-3">
-            <div>
-              <p class="font-bold text-slate-900 text-sm">${p.name}</p>
-              <p class="text-xs text-rose-700 font-semibold">
-                Atual: <span class="underline">${p.stock} un.</span> (Mínimo: ${p.minStock} un.)
-              </p>
-            </div>
-            ${currentUser.role === 'admin' ? `
-              <button onclick="quickRestockShortcut('${p.id}')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 cursor-pointer">
-                Repor Estoque
-              </button>
-            ` : `<span class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">Avisar Gerente</span>`}
-          </div>
-        `).join('');
-      }
-
-      // Lista de Validade
-      document.getElementById('badge-validade').textContent = `${expiringProducts.length} ${expiringProducts.length === 1 ? 'item' : 'itens'}`;
-      const expEl = document.getElementById('dashboard-expiry-list');
-      if (expiringProducts.length === 0) {
-        expEl.innerHTML = `<p class="text-sm text-slate-500 py-4 text-center"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Todos os produtos dentro do prazo seguro.</p>`;
-      } else {
-        expEl.innerHTML = expiringProducts.map(p => {
-          const statusText = p.diffDays < 0
-            ? `Vencido há ${Math.abs(p.diffDays)} dia(s)!`
-            : p.diffDays === 0 ? 'Vence HOJE!' : `Vence em p.diffDaysdia(s)({formatDateBR(p.expiry)})`;
-          return `
-            <div class="py-3 flex items-center justify-between gap-3">
-              <div>
-                <p class="font-bold text-slate-900 text-sm">${p.name}</p>
-                <p class="text-xs font-semibold ${p.diffDays <= 2 ? 'text-rose-700' : 'text-amber-700'}">
-                  <i class="fa-regular fa-clock mr-1"></i> ${statusText}
-                </p>
-              </div>
-              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 shrink-0">
-                ${p.stock} un. na loja
-              </span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // Últimas Vendas
-      const recentEl = document.getElementById('dashboard-recent-sales');
-      const latestSales = [...appState.sales].reverse().slice(0, 5);
-      if (latestSales.length === 0) {
-        recentEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-4">Nenhuma venda registrada ainda.</p>`;
-      } else {
-        recentEl.innerHTML = `
-          <div class="divide-y divide-slate-100">
-            ${latestSales.map(s => `
-              <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 mr-2">${s.id}</span>
-                  <span class="text-sm font-bold text-slate-900">${formatDateBR(s.date)} às ${s.time}</span>
-                  <span class="text-xs text-slate-500 ml-2">• Operador: s.operator({s.paymentMethod})</span>
-                  <p class="text-xs text-slate-600 mt-1">${s.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
-                </div>
-                <div class="text-left sm:text-right">
-                  <p class="font-extrabold text-emerald-700 text-base">${formatCurrency(s.total)}</p>
-                  ${s.paymentMethod === 'Dinheiro' ? `<p class="text-[11px] text-slate-500">Pago: ${formatCurrency(s.amountPaid)} | Troco: ${formatCurrency(s.change)}</p>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
-    }
-
-    function quickRestockShortcut(productId) {
-      navigateTo('estoque');
-      document.getElementById('move-product').value = productId;
-      document.getElementById('move-qty').focus();
-    }
-
-    /**
-     * ==================== LÓGICA DO PDV / VENDAS (RF05 & RF06) ====================
-     */
-    function renderPdvProducts() {
-      const search = (document.getElementById('pdv-search')?.value || '').toLowerCase();
-      const cat = document.getElementById('pdv-category-filter')?.value || '';
-      const grid = document.getElementById('pdv-products-grid');
-      if (!grid) return;
-
-      const filtered = appState.products.filter(p => {
-        const matchName = p.name.toLowerCase().includes(search);
-        const matchCat = !cat || p.category === cat;
-        return matchName && matchCat;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500 text-sm">Nenhum produto encontrado para a busca.</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const outOfStock = p.stock <= 0;
-        const lowStock = p.stock > 0 && p.stock <= p.minStock;
-        return `
-          <div class="p-3.5 rounded-2xl border ${outOfStock ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-slate-200 hover:border-emerald-500 bg-white'} flex flex-col justify-between gap-2 transition">
-            <div>
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${p.category}</span>
-                <span class="text-xs font-bold ${outOfStock ? 'text-rose-600' : lowStock ? 'text-amber-600' : 'text-emerald-700'}">
-                  ${outOfStock ? 'Sem estoque' : `Disp: ${p.stock} un.`}
-                </span>
-              </div>
-              <h4 class="font-bold text-slate-900 text-sm sm:text-base mt-1.5 leading-snug">${p.name}</h4>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span class="font-extrabold text-emerald-800 text-base sm:text-lg">${formatCurrency(p.price)}</span>
-              <button type="button" outOfStock?'disabled':''onclick="addToCart('{p.id}')"
-                class="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 ${
-                  outOfStock
-                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    : 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer shadow-xs'
-                }">
-                <i class="fa-solid fa-plus"></i> Adicionar
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function addToCart(productId) {
-      const product = appState.products.find(p => p.id === productId);
-      if (!product || product.stock <= 0) {
-        showToast('Produto sem estoque disponível.', 'error');
-        return;
-      }
-
-      const existing = cart.find(item => item.productId === productId);
-      if (existing) {
-        if (existing.qty + 1 > product.stock) {
-          showToast(`Estoque máximo disponível atingido (${product.stock} un.).`, 'warning');
-          return;
-        }
-        existing.qty += 1;
-      } else {
-        cart.push({
-          productId: product.id,
-          name: product.name,
-          price: product.price,
-          cost: product.cost,
-          qty: 1,
-        });
-      }
-      renderCart();
-    }
-
-    function updateCartQty(productId, delta) {
-      const idx = cart.findIndex(i => i.productId === productId);
-      if (idx === -1) return;
-      const product = appState.products.find(p => p.id === productId);
-      const newQty = cart[idx].qty + delta;
-
-      if (newQty <= 0) {
-        cart.splice(idx, 1);
-      } else if (product && newQty > product.stock) {
-        showToast(`Estoque insuficiente. Máximo: ${product.stock} un.`, 'warning');
-        return;
-      } else {
-        cart[idx].qty = newQty;
-      }
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      document.getElementById('pdv-amount-paid').value = '';
-      renderCart();
-    }
-
-    function getCartTotal() {
-      return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-    }
-
-    function renderCart() {
-      const container = document.getElementById('pdv-cart-items');
-      const totalDisplay = document.getElementById('pdv-total-display');
-      if (!container) return;
-
-      if (cart.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-6 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">
-            <i class="fa-solid fa-basket-shopping text-2xl mb-1 block"></i>
-            Nenhum item no carrinho.<br/>Clique em "Adicionar" nos produtos ao lado.
-          </div>
-        `;
-      } else {
-        container.innerHTML = cart.map(item => `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="min-w-0 flex-1">
-              <p class="font-bold text-slate-900 text-sm truncate">${item.name}</p>
-              <p class="text-xs text-slate-500">formatCurrency(item.price)un.•Sub:<strongclass="text-slate-800">{formatCurrency(item.price * item.qty)}</strong></p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="updateCartQty('${item.productId}', -1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 cursor-pointer">-</button>
-              <span class="w-7 text-center font-extrabold text-sm">${item.qty}</span>
-              <button type="button" onclick="updateCartQty('${item.productId}', 1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">+</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      totalDisplay.textContent = formatCurrency(getCartTotal());
-      calculateChange();
-    }
-
-    function toggleCashInput() {
-      const method = document.getElementById('pdv-payment-method').value;
-      const cashBox = document.getElementById('pdv-cash-box');
-      cashBox.classList.toggle('hidden', method !== 'Dinheiro');
-    }
-
-    function setQuickCash(amount) {
-      const input = document.getElementById('pdv-amount-paid');
-      input.value = amount.toFixed(2);
-      calculateChange();
-    }
-
-    function calculateChange() {
-      const total = getCartTotal();
-      const paid = parseFloat(document.getElementById('pdv-amount-paid').value) || 0;
-      const changeDisplay = document.getElementById('pdv-change-display');
-      const banner = document.getElementById('pdv-change-banner');
-
-      if (paid === 0 || total === 0) {
-        changeDisplay.textContent = 'R$ 0,00';
-        banner.className = 'p-3.5 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-between';
-        changeDisplay.className = 'text-xl sm:text-2xl font-extrabold text-slate-700';
-        return;
-      }
-
-      const diff = paid - total;
-      if (diff < 0) {
-        changeDisplay.textContent = `Falta ${formatCurrency(Math.abs(diff))}`;
-        banner.className = 'p-3.5 rounded-xl bg-rose-100 border border-rose-300 flex items-center justify-between';
-        changeDisplay.className = 'text-lg sm:text-xl font-extrabold text-rose-700';
-      } else {
-        changeDisplay.textContent = formatCurrency(diff);
-        banner.className = 'p-3.5 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-between';
-        changeDisplay.className = 'text-xl sm:text-2xl font-extrabold text-emerald-800';
-      }
-    }
-
-    function finalizeSale() {
-      if (cart.length === 0) {
-        showToast('Adicione pelo menos um produto antes de finalizar a venda.', 'warning');
-        return;
-      }
-
-      const total = Number(getCartTotal().toFixed(2));
-      const paymentMethod = document.getElementById('pdv-payment-method').value;
-      let amountPaid = total;
-      let change = 0;
-
-      if (paymentMethod === 'Dinheiro') {
-        const rawPaid = parseFloat(document.getElementById('pdv-amount-paid').value);
-        if (!isNaN(rawPaid) && rawPaid > 0) {
-          if (rawPaid < total) {
-            showToast('O valor recebido em dinheiro é menor que o total da venda.', 'error');
-            return;
-          }
-          amountPaid = Number(rawPaid.toFixed(2));
-          change = Number((amountPaid - total).toFixed(2));
-        }
-      }
-
-      // Valida estoque novamente antes de efetivar
-      for (const item of cart) {
-        const prod = appState.products.find(p => p.id === item.productId);
-        if (!prod || prod.stock < item.qty) {
-          showToast(`Estoque insuficiente para: ${item.name}`, 'error');
-          return;
-        }
-      }
-
-      const now = new Date();
-      const todayISO = getTodayISO();
-      const timeStr = now.toTimeString().slice(0, 5);
-      const saleId = `VND-${1000 + appState.sales.length + 1}`;
-      let costTotal = 0;
-
-      // Dá baixa no estoque e gera movimentações
-      cart.forEach(item => {
-        const prod = appState.products.find(p => p.id === item.productId);
-        prod.stock -= item.qty;
-        costTotal += (prod.cost || 0) * item.qty;
-
-        appState.movements.unshift({
-          id: `MOV-Date.now()-{prod.id}`,
-          timestamp: `${formatDateBR(todayISO)} ${timeStr}`,
-          type: 'VENDA',
-          productId: prod.id,
-          productName: prod.name,
-          qty: item.qty,
-          reason: `Venda ${saleId}`,
-          user: currentUser.name,
-        });
-      });
-
-      const saleRecord = {
-        id: saleId,
-        date: todayISO,
-        time: timeStr,
-        operator: currentUser.name,
-        paymentMethod,
-        total,
-        costTotal: Number(costTotal.toFixed(2)),
-        amountPaid,
-        change,
-        items: [...cart],
-      };
-
-      appState.sales.push(saleRecord);
-      saveState();
-
-      // Exibe modal de recibo resumido
-      openModal(`
-        <div class="text-center space-y-4">
-          <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl">
-            <i class="fa-solid fa-check"></i>
-          </div>
-          <div>
-            <h3 class="text-xl font-extrabold text-slate-900">Venda Concluída!</h3>
-            <p class="text-xs text-slate-500">Comprovante ${saleRecord.id} • ${formatDateBR(saleRecord.date)} ${saleRecord.time}</p>
-          </div>
-          <div class="bg-slate-50 rounded-xl p-3.5 text-left text-xs space-y-1.5 border border-slate-200 max-h-44 overflow-y-auto">
-            ${saleRecord.items.map(i => `
-              <div class="flex justify-between">
-                <span>${i.qty}x ${i.name}</span>
-                <span class="font-bold">${formatCurrency(i.qty * i.price)}</span>
-              </div>
-            `).join('')}
-          </div>
-          <div class="border-t border-slate-200 pt-3 space-y-1 text-sm">
-            <div class="flex justify-between font-bold text-slate-800">
-              <span>Total Pago (${saleRecord.paymentMethod}):</span>
-              <span>${formatCurrency(saleRecord.total)}</span>
-            </div>
-            ${saleRecord.paymentMethod === 'Dinheiro' ? `
-              <div class="flex justify-between text-slate-600">
-                <span>Recebido:</span>
-                <span>${formatCurrency(saleRecord.amountPaid)}</span>
-              </div>
-              <div class="flex justify-between font-extrabold text-emerald-700 text-base pt-1">
-                <span>Troco Devolvido:</span>
-                <span>${formatCurrency(saleRecord.change)}</span>
-              </div>
-            ` : ''}
-          </div>
-          <button onclick="closeModal()" class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl cursor-pointer">
-            Concluir e Voltar ao Caixa
-          </button>
-        </div>
-      `);
-
-      clearCart();
-      refreshAllViews();
-    }
-
-    /**
-     * ==================== CRUD DE PRODUTOS (RF01) ====================
-     */
-    function openProductForm(productId = null) {
-      if (currentUser.role !== 'admin') {
-        showToast('Apenas o Administrador pode cadastrar ou editar produtos.', 'warning');
-        return;
-      }
-      populateSelectOptions();
-      const card = document.getElementById('product-form-card');
-      const title = document.getElementById('product-form-title');
-      document.getElementById('product-form').reset();
-
-      if (productId) {
-        const p = appState.products.find(item => item.id === productId);
-        if (!p) return;
-        title.textContent = 'Editar Produto';
-        document.getElementById('prod-id').value = p.id;
-        document.getElementById('prod-name').value = p.name;
-        document.getElementById('prod-category').value = p.category;
-        document.getElementById('prod-supplier').value = p.supplierId || '';
-        document.getElementById('prod-cost').value = p.cost;
-        document.getElementById('prod-price').value = p.price;
-        document.getElementById('prod-stock').value = p.stock;
-        document.getElementById('prod-min-stock').value = p.minStock;
-        document.getElementById('prod-expiry').value = p.expiry || '';
-      } else {
-        title.textContent = 'Cadastrar Novo Produto';
-        document.getElementById('prod-id').value = '';
-      }
-
-      card.classList.remove('hidden');
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function closeProductForm() {
-      document.getElementById('product-form-card').classList.add('hidden');
-    }
-
-    function saveProduct(e) {
+    function movEstoque(e) {
       e.preventDefault();
-      const id = document.getElementById('prod-id').value;
-      const name = document.getElementById('prod-name').value.trim();
-      const category = document.getElementById('prod-category').value;
-      const supplierId = document.getElementById('prod-supplier').value;
-      const cost = parseFloat(document.getElementById('prod-cost').value);
-      const price = parseFloat(document.getElementById('prod-price').value);
-      const stock = parseInt(document.getElementById('prod-stock').value, 10);
-      const minStock = parseInt(document.getElementById('prod-min-stock').value, 10);
-      const expiry = document.getElementById('prod-expiry').value;
-
-      if (!name || isNaN(cost) || isNaN(price) || cost <= 0 || price <= 0 || stock < 0 || minStock < 1) {
-        showToast('Verifique os campos: valores devem ser positivos e válidos.', 'error');
-        return;
-      }
-
-      if (price < cost) {
-        showToast('Atenção: Preço de venda está menor que o preço de custo!', 'warning');
-      }
-
-      if (id) {
-        const idx = appState.products.findIndex(p => p.id === id);
-        if (idx !== -1) {
-          appState.products[idx] = { ...appState.products[idx], name, category, supplierId, cost, price, stock, minStock, expiry };
-          showToast('Produto atualizado com sucesso!');
-        }
-      } else {
-        const newProd = {
-          id: `prod-${Date.now()}`,
-          name,
-          category,
-          supplierId,
-          cost,
-          price,
-          stock,
-          minStock,
-          expiry,
-        };
-        appState.products.unshift(newProd);
-        showToast('Produto cadastrado com sucesso!');
-      }
-
-      saveState();
-      closeProductForm();
-      refreshAllViews();
+      const id = Number(document.getElementById('m-prod').value);
+      const tipo = document.getElementById('m-tipo').value;
+      const qtd = parseInt(document.getElementById('m-qtd').value);
+      const motivo = document.getElementById('m-motivo').value;
+      const p = db.produtos.find(x => x.id === id);
+      if (tipo === 'SAIDA' && qtd > p.estoque) return msg('Saldo insuficiente!');
+      p.estoque += tipo === 'ENTRADA' ? qtd : -qtd;
+      db.mov.unshift({ data: new Date().toLocaleString('pt-BR'), tipo, prod: p.nome, qtd, motivo });
+      e.target.reset(); save(); render(); msg('✅ Estoque atualizado!');
     }
 
-    function deleteProduct(productId) {
-      if (currentUser.role !== 'admin') return;
-      const prod = appState.products.find(p => p.id === productId);
-      if (!prod) return;
-
-      openModal(`
-        <div class="space-y-4">
-          <h3 class="text-lg font-extrabold text-slate-900">Remover Produto?</h3>
-          <p class="text-sm text-slate-600">Deseja excluir <strong>${prod.name}</strong> do catálogo do mercadinho?</p>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-sm cursor-pointer">Cancelar</button>
-            <button onclick="confirmDeleteProduct('${productId}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">Excluir Produto</button>
-          </div>
-        </div>
-      `);
-    }
-
-    function confirmDeleteProduct(productId) {
-      appState.products = appState.products.filter(p => p.id !== productId);
-      saveState();
-      closeModal();
-      refreshAllViews();
-      showToast('Produto removido do catálogo.');
-    }
-
-    function renderProductsTable() {
-      const tbody = document.getElementById('products-table-body');
-      if (!tbody) return;
-      const search = (document.getElementById('prod-search')?.value || '').toLowerCase();
-      const statusFilter = document.getElementById('prod-status-filter')?.value || 'all';
-      const expiringIds = new Set(getExpiringProducts().map(p => p.id));
-
-      const filtered = appState.products.filter(p => {
-        const matchSearch = p.name.toLowerCase().includes(search) || p.category.toLowerCase().includes(search);
-        if (!matchSearch) return false;
-        if (statusFilter === 'low') return p.stock <= p.minStock;
-        if (statusFilter === 'expiring') return expiringIds.has(p.id);
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">Nenhum produto encontrado.</td></tr>`;
-        return;
-      }
-
-      const isAdmin = currentUser.role === 'admin';
-
-      tbody.innerHTML = filtered.map(p => {
-        const isLow = p.stock <= p.minStock;
-        const isExp = expiringIds.has(p.id);
-        return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-3.5 px-4 font-bold text-slate-900">
-              ${p.name}
-              ${isLow ? '<span class="ml-1.5 inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Repor</span>' : ''}
-            </td>
-            <td class="py-3.5 px-4 text-slate-600">${p.category}</td>
-            <td class="py-3.5 px-4">
-              <span class="text-xs text-slate-400 block">Custo: ${formatCurrency(p.cost)}</span>
-              <span class="font-bold text-emerald-800">Venda: ${formatCurrency(p.price)}</span>
-            </td>
-            <td class="py-3.5 px-4">
-              <span class="font-extrabold isLow?'text-rose-600':'text-slate-900'">{p.stock} un.</span>
-              <span class="text-xs text-slate-400 block">Mín: ${p.minStock} un.</span>
-            </td>
-            <td class="py-3.5 px-4">
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${isExp ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
-                ${formatDateBR(p.expiry)}
-              </span>
-            </td>
-            <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
-              ${isAdmin ? `
-                <button onclick="openProductForm('${p.id}')" title="Editar" class="p-2 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 cursor-pointer">
-                  <i class="fa-solid fa-pen"></i>
-                </button>
-                <button onclick="deleteProduct('${p.id}')" title="Excluir" class="p-2 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 cursor-pointer">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              ` : `<span class="text-xs text-slate-400">Somente leitura</span>`}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    /**
-     * ==================== MOVIMENTAÇÃO DE ESTOQUE (RF03 & RF04) ====================
-     */
-    function toggleMoveReason() {
-      const type = document.querySelector('input[name="move-type"]:checked').value;
-      const supplierWrap = document.getElementById('move-supplier-wrapper');
-      const reasonInput = document.getElementById('move-reason');
-      if (type === 'ENTRADA') {
-        supplierWrap.classList.remove('hidden');
-        reasonInput.placeholder = 'Ex: Compra de reposição semanal';
-      } else {
-        supplierWrap.classList.add('hidden');
-        reasonInput.placeholder = 'Ex: Embalagem danificada / Produto vencido';
-      }
-    }
-
-    function registerStockMovement(e) {
+    function addForn(e) {
       e.preventDefault();
-      const type = document.querySelector('input[name="move-type"]:checked').value;
-      const productId = document.getElementById('move-product').value;
-      const qty = parseInt(document.getElementById('move-qty').value, 10);
-      const reason = document.getElementById('move-reason').value.trim();
-
-      const prod = appState.products.find(p => p.id === productId);
-      if (!prod || isNaN(qty) || qty < 1 || !reason) {
-        showToast('Preencha todos os campos corretamente.', 'error');
-        return;
-      }
-
-      if (type === 'SAIDA_MANUAL' && prod.stock < qty) {
-        showToast(`Saldo insuficiente para dar baixa (Atual: ${prod.stock} un.).`, 'error');
-        return;
-      }
-
-      if (type === 'ENTRADA') {
-        prod.stock += qty;
-      } else {
-        prod.stock -= qty;
-      }
-
-      const now = new Date();
-      appState.movements.unshift({
-        id: `MOV-${Date.now()}`,
-        timestamp: `${formatDateBR(getTodayISO())} ${now.toTimeString().slice(0, 5)}`,
-        type,
-        productId: prod.id,
-        productName: prod.name,
-        qty,
-        reason,
-        user: currentUser.name,
+      db.fornecedores.push({
+        nome: document.getElementById('f-nome').value,
+        tel: document.getElementById('f-tel').value,
+        itens: document.getElementById('f-itens').value
       });
-
-      saveState();
-      document.getElementById('stock-move-form').reset();
-      toggleMoveReason();
-      refreshAllViews();
-      showToast(type === 'ENTRADA' ? `Entrada de +qtyun.registrada!`:`Saídamanualde-{qty} un. registrada!`);
+      e.target.reset(); save(); render(); msg('✅ Fornecedor salvo!');
     }
 
-    function renderMovementsHistory() {
-      const container = document.getElementById('movements-history-list');
-      if (!container) return;
-      const filter = document.getElementById('move-history-filter')?.value || 'ALL';
-
-      const list = appState.movements.filter(m => filter === 'ALL' || m.type === filter);
-      if (list.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">Nenhuma movimentação encontrada.</p>`;
-        return;
-      }
-
-      const badges = {
-        ENTRADA: { label: 'ENTRADA', cls: 'bg-emerald-100 text-emerald-800', sign: '+' },
-        VENDA: { label: 'VENDA', cls: 'bg-blue-100 text-blue-800', sign: '-' },
-        SAIDA_MANUAL: { label: 'PERDA / AJUSTE', cls: 'bg-rose-100 text-rose-800', sign: '-' },
-      };
-
-      container.innerHTML = list.map(m => {
-        const b = badges[m.type] || badges.ENTRADA;
-        return `
-          <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full b.cls">{b.label}</span>
-                <span class="text-xs text-slate-400">${m.timestamp}</span>
-              </div>
-              <p class="font-bold text-slate-900 text-sm mt-1">${m.productName}</p>
-              <p class="text-xs text-slate-500">${m.reason} • Resp.: ${m.user}</p>
-            </div>
-            <span class="font-extrabold text-base ${m.type === 'ENTRADA' ? 'text-emerald-700' : 'text-slate-800'} shrink-0">
-              b.sign{m.qty} un.
-            </span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    /**
-     * ==================== FORNECEDORES & PEDIDOS DE REPOSIÇÃO (RF02 & RF07) ====================
-     */
-    function populateSelectOptions() {
-      const supSelects = ['prod-supplier', 'move-supplier', 'po-supplier'];
-      supSelects.forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = appState.suppliers.map(s => `<option value="s.id">{s.name}</option>`).join('');
-      });
-
-      const prodSelects = ['move-product', 'po-product'];
-      prodSelects.forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = appState.products.map(p => `<option value="p.id">{p.name} (Atual: ${p.stock} un.)</option>`).join('');
-      });
-    }
-
-    function saveSupplier(e) {
-      e.preventDefault();
-      const name = document.getElementById('sup-name').value.trim();
-      const phone = document.getElementById('sup-phone').value.trim();
-      const doc = document.getElementById('sup-doc').value.trim();
-      const leadDays = parseInt(document.getElementById('sup-lead').value, 10) || 3;
-      const items = document.getElementById('sup-items').value.trim();
-
-      if (!name || !phone || !items) {
-        showToast('Preencha nome, telefone e produtos fornecidos.', 'error');
-        return;
-      }
-
-      appState.suppliers.unshift({
-        id: `sup-${Date.now()}`,
-        name,
-        phone,
-        doc,
-        leadDays,
-        items,
-      });
-
-      saveState();
-      document.getElementById('supplier-form').reset();
-      refreshAllViews();
-      showToast('Fornecedor cadastrado com sucesso!');
-    }
-
-    function createPurchaseOrder(e) {
-      e.preventDefault();
-      const productId = document.getElementById('po-product').value;
-      const supplierId = document.getElementById('po-supplier').value;
-      const qty = parseInt(document.getElementById('po-qty').value, 10);
-
-      const prod = appState.products.find(p => p.id === productId);
-      const sup = appState.suppliers.find(s => s.id === supplierId);
-      if (!prod || !sup || isNaN(qty) || qty < 1) {
-        showToast('Selecione produto, fornecedor e quantidade válida.', 'error');
-        return;
-      }
-
-      appState.purchaseOrders.unshift({
-        id: `PED-${String(appState.purchaseOrders.length + 1).padStart(2, '0')}`,
-        date: getTodayISO(),
-        productId: prod.id,
-        productName: prod.name,
-        supplierId: sup.id,
-        supplierName: sup.name,
-        qty,
-        status: 'PENDENTE',
-      });
-
-      saveState();
-      refreshAllViews();
-      showToast('Pedido de reposição registrado!');
-    }
-
-    function receivePurchaseOrder(orderId) {
-      const order = appState.purchaseOrders.find(o => o.id === orderId);
-      if (!order || order.status === 'RECEBIDO') return;
-
-      order.status = 'RECEBIDO';
-      const prod = appState.products.find(p => p.id === order.productId);
-      if (prod) {
-        prod.stock += order.qty;
-      }
-
-      const now = new Date();
-      appState.movements.unshift({
-        id: `MOV-${Date.now()}`,
-        timestamp: `${formatDateBR(getTodayISO())} ${now.toTimeString().slice(0, 5)}`,
-        type: 'ENTRADA',
-        productId: order.productId,
-        productName: order.productName,
-        qty: order.qty,
-        reason: `Recebimento Pedido order.id({order.supplierName})`,
-        user: currentUser.name,
-      });
-
-      saveState();
-      refreshAllViews();
-      showToast(`Pedido order.idrecebido!+{order.qty} un. adicionadas ao estoque.`);
-    }
-
-    function renderSuppliersAndOrders() {
-      const supContainer = document.getElementById('suppliers-list');
-      const poContainer = document.getElementById('purchase-orders-list');
-      if (!supContainer || !poContainer) return;
-
-      supContainer.innerHTML = appState.suppliers.map(s => `
-        <div class="p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <p class="font-bold text-slate-900 text-sm">${s.name}</p>
-            <p class="text-xs text-slate-600"><i class="fa-brands fa-whatsapp text-emerald-600 mr-1"></i> ${s.phone} • Prazo médio: ${s.leadDays} dia(s)</p>
-            <p class="text-xs text-slate-500 mt-0.5">Fornece: ${s.items}</p>
-          </div>
-        </div>
-      `).join('');
-
-      if (appState.purchaseOrders.length === 0) {
-        poContainer.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">Nenhum pedido de reposição registrado.</p>`;
-      } else {
-        poContainer.innerHTML = appState.purchaseOrders.map(o => `
-          <div class="p-3.5 rounded-xl border ${o.status === 'PENDENTE' ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50'} flex items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold text-slate-700">${o.id}</span>
-                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${o.status === 'PENDENTE' ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">
-                  ${o.status}
-                </span>
-                <span class="text-xs text-slate-400">${formatDateBR(o.date)}</span>
-              </div>
-              <p class="font-bold text-slate-900 text-sm mt-1">${o.qty}x ${o.productName}</p>
-              <p class="text-xs text-slate-500">Fornecedor: ${o.supplierName}</p>
-            </div>
-            ${o.status === 'PENDENTE' ? `
-              <button onclick="receivePurchaseOrder('${o.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0 cursor-pointer">
-                <i class="fa-solid fa-box-check mr-1"></i> Marcar Recebido
-              </button>
-            ` : `<span class="text-xs font-bold text-emerald-700"><i class="fa-solid fa-check-double"></i> Estocado</span>`}
-          </div>
-        `).join('');
-      }
-    }
-
-    /**
-     * ==================== RELATÓRIOS E BACKUP (RF10, RF11 & RNF03) ====================
-     */
-    function renderReports() {
-      const revEl = document.getElementById('rep-total-revenue');
-      if (!revEl) return;
-
-      const totalRevenue = appState.sales.reduce((acc, s) => acc + s.total, 0);
-      const totalProfit = appState.sales.reduce((acc, s) => acc + (s.total - (s.costTotal || 0)), 0);
-      const stockValuation = appState.products.reduce((acc, p) => acc + (p.cost * p.stock), 0);
-
-      revEl.textContent = formatCurrency(totalRevenue);
-      document.getElementById('rep-total-profit').textContent = formatCurrency(totalProfit);
-      document.getElementById('rep-stock-valuation').textContent = formatCurrency(stockValuation);
-
-      // Ranking de produtos mais vendidos
-      const salesMap = {};
-      appState.sales.forEach(s => {
-        s.items.forEach(item => {
-          if (!salesMap[item.name]) salesMap[item.name] = { qty: 0, revenue: 0 };
-          salesMap[item.name].qty += item.qty;
-          salesMap[item.name].revenue += item.qty * item.price;
-        });
-      });
-
-      const sorted = Object.entries(salesMap)
-        .map(([name, data]) => ({ name, ...data }))
-        .sort((a, b) => b.qty - a.qty)
-        .slice(0, 6);
-
-      const chartEl = document.getElementById('top-products-chart');
-      if (sorted.length === 0) {
-        chartEl.innerHTML = `<p class="text-sm text-slate-500">Nenhuma venda registrada para gerar ranking.</p>`;
-        return;
-      }
-
-      const maxQty = sorted[0].qty || 1;
-      chartEl.innerHTML = sorted.map((item, idx) => {
-        const pct = Math.round((item.qty / maxQty) * 100);
-        return `
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs sm:text-sm font-bold">
-              <span class="text-slate-800">${idx + 1}. ${item.name}</span>
-              <span class="text-emerald-700">item.qtyun.({formatCurrency(item.revenue)})</span>
-            </div>
-            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function exportSalesCSV() {
-      const headers = ['ID_Venda', 'Data', 'Hora', 'Operador', 'Pagamento', 'Total_R','LucroEstimadoR', 'Itens'];
-      const rows = appState.sales.map(s => [
-        s.id,
-        formatDateBR(s.date),
-        s.time,
-        s.operator,
-        s.paymentMethod,
-        s.total.toFixed(2).replace('.', ','),
-        (s.total - (s.costTotal || 0)).toFixed(2).replace('.', ','),
-        `"${s.items.map(i => `${i.qty}x ${i.name}`).join('; ')}"`,
-      ]);
-
-      const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
+    function exportCSV() {
+      const csv = ['Data;Tipo;Produto;Qtd;Motivo', ...db.mov.map(m => `${m.data};${m.tipo};${m.prod};${m.qtd};${m.motivo}`)].join('\n');
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `relatorio_vendas_mercadinho_pankara_${getTodayISO()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Relatório CSV exportado com sucesso!');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
+      a.download = 'relatorio_pankara.csv'; a.click();
     }
 
-    function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `backup_mercadinho_pankara_${getTodayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup completo (JSON) baixado com sucesso!');
-    }
+    // RENDERIZAÇÃO ÚNICA
+    function render() {
+      // KPIs e Alertas
+      const fat = db.vendas.reduce((s, v) => s + v.total, 0);
+      const alertas = db.produtos.filter(p => p.estoque <= p.minimo);
+      document.getElementById('kpi-fat').textContent = BRL(fat);
+      document.getElementById('kpi-qtd').textContent = db.vendas.length;
+      document.getElementById('kpi-alerta').textContent = alertas.length;
+      document.getElementById('box-alertas').innerHTML = alertas.length
+        ? alertas.map(p => `<div class="p-2.5 bg-red-50 border border-red-200 rounded-lg flex justify-between"><span><b>${p.nome}</b> — Saldo: ${p.estoque} (Mín: ${p.minimo})</span><span class="text-red-700 font-bold">Repor</span></div>`).join('')
+        : '<p class="text-emerald-600">✅ Estoque em dia!</p>';
 
-    function importBackupJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (evt) {
-        try {
-          const parsed = JSON.parse(evt.target.result);
-          if (!parsed.products || !parsed.sales) {
-            throw new Error('Formato inválido');
-          }
-          appState = parsed;
-          saveState();
-          refreshAllViews();
-          showToast('Backup restaurado com sucesso!');
-        } catch {
-          showToast('Arquivo de backup inválido ou corrompido.', 'error');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function confirmResetDemoData() {
-      openModal(`
-        <div class="space-y-4">
-          <h3 class="text-lg font-extrabold text-slate-900">Reiniciar Dados de Demonstração?</h3>
-          <p class="text-sm text-slate-600">Isso restaurará os produtos, fornecedores e vendas iniciais do Mercadinho Pankará.</p>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-sm cursor-pointer">Cancelar</button>
-            <button onclick="executeResetDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer">Confirmar Reset</button>
+      // PDV
+      const q = (document.getElementById('busca-pdv').value || '').toLowerCase();
+      document.getElementById('grid-pdv').innerHTML = db.produtos.filter(p => p.nome.toLowerCase().includes(q)).map(p => `
+        <button onclick="addCart(${p.id})" ${p.estoque <= 0 ? 'disabled' : ''} class="border rounded-xl p-3 text-left hover:border-emerald-500 disabled:opacity-40">
+          <p class="font-semibold text-sm">${p.nome}</p>
+          <div class="flex justify-between items-center mt-2">
+            <span class="font-bold text-emerald-700">${BRL(p.preco)}</span>
+            <span class="text-xs text-gray-500">Disp: ${p.estoque}</span>
           </div>
-        </div>
-      `);
+        </button>`).join('');
+
+      document.getElementById('lista-cart').innerHTML = cart.length
+        ? cart.map((i, idx) => `<div class="flex justify-between items-center bg-gray-50 p-2 rounded">
+            <span>${i.qtd}x ${i.nome} (<b>${BRL(i.preco * i.qtd)}</b>)</span>
+            <button onclick="cart.splice(${idx},1);render()" class="text-red-600 font-bold px-2">×</button>
+          </div>`).join('')
+        : '<p class="text-gray-400 text-center py-4">Carrinho vazio</p>';
+      document.getElementById('total-cart').textContent = BRL(cart.reduce((s, i) => s + i.preco * i.qtd, 0));
+      calcTroco();
+
+      // Tabelas e Listas
+      document.getElementById('tb-produtos').innerHTML = db.produtos.map(p => `
+        <tr><td class="p-2 font-medium">${p.nome}</td><td class="p-2">${BRL(p.preco)}</td>
+        <td class="p-2 font-bold ${p.estoque <= p.minimo ? 'text-red-600' : 'text-emerald-700'}">${p.estoque}</td>
+        <td class="p-2">${p.minimo}</td>
+        <td class="p-2 adm" style="${role === 'admin' ? '' : 'display:none'}"><button onclick="delProduto(${p.id})" class="text-red-600 text-xs">Excluir</button></td></tr>`).join('');
+
+      document.getElementById('m-prod').innerHTML = db.produtos.map(p => `<option value="${p.id}">${p.nome} (Atual: ${p.estoque})</option>`).join('');
+      document.getElementById('tb-mov').innerHTML = db.mov.slice(0, 20).map(m => `
+        <tr><td class="p-2 text-xs text-gray-500">${m.data}</td><td class="p-2 font-bold text-xs ${m.tipo === 'ENTRADA' ? 'text-emerald-600' : 'text-red-600'}">${m.tipo}</td><td class="p-2">${m.prod}</td><td class="p-2">${m.qtd}</td><td class="p-2 text-xs">${m.motivo}</td></tr>`).join('');
+
+      document.getElementById('lista-forn').innerHTML = db.fornecedores.map(f => `
+        <div class="bg-white p-3 rounded-xl shadow-sm border"><p class="font-bold">${f.nome}</p><p class="text-xs text-gray-600">📞 ${f.tel}</p><p class="text-xs text-emerald-700 mt-1">${f.itens}</p></div>`).join('');
+
+      document.getElementById('lista-vendas').innerHTML = db.vendas.length
+        ? db.vendas.map(v => `<div class="p-2.5 bg-gray-50 rounded border"><div class="flex justify-between font-bold"><span>Venda #${v.id} (${v.pgto})</span><span class="text-emerald-700">${BRL(v.total)}</span></div><p class="text-xs text-gray-500">${v.data} • ${v.resumo}</p></div>`).join('')
+        : '<p class="text-gray-400">Nenhuma venda registrada ainda.</p>';
     }
 
-    function executeResetDemoData() {
-      appState = getInitialSeedData();
-      saveState();
-      cart = [];
-      closeModal();
-      refreshAllViews();
-      showToast('Dados de demonstração restaurados!');
-    }
-
-    // Inicializa ao carregar a janela
-    window.onload = function () {
-      initApp();
-    };
+    render();
   </script>
 </body>
 </html>
-
